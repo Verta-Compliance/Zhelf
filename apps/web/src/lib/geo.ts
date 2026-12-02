@@ -7,6 +7,18 @@ const KM_PER_DEGREE = 111.32;
 /** Listings are pinned to the centre of a grid cell this wide, never to an address. */
 export const COORDINATE_GRID_KM = 5;
 
+export function distanceKm(first: Coordinates, second: Coordinates): number {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const latitudeDifference = radians(second.latitude - first.latitude);
+  const longitudeDifference = radians(second.longitude - first.longitude);
+  const haversine =
+    Math.sin(latitudeDifference / 2) ** 2 +
+    Math.cos(radians(first.latitude)) *
+      Math.cos(radians(second.latitude)) *
+      Math.sin(longitudeDifference / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, haversine)));
+}
+
 function clamp(value: number, limit: number): number {
   return Math.max(-limit, Math.min(limit, value));
 }

@@ -1,21 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeCoordinates, snapToGrid } from './geo';
+import { distanceKm, normalizeCoordinates, snapToGrid } from './geo';
 import { parsePlaceSuggestions } from './mapbox';
-
-function distanceKm(
-  a: { latitude: number; longitude: number },
-  b: { latitude: number; longitude: number },
-): number {
-  const rad = (degrees: number) => (degrees * Math.PI) / 180;
-  const dLat = rad(b.latitude - a.latitude);
-  const dLng = rad(b.longitude - a.longitude);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(rad(a.latitude)) *
-      Math.cos(rad(b.latitude)) *
-      Math.sin(dLng / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(h));
-}
 
 const ukPoints = [
   { latitude: 53.4839, longitude: -2.2446 },
@@ -26,6 +11,11 @@ const ukPoints = [
 ];
 
 describe('geo helpers', () => {
+  it('calculates approximate distances', () => {
+    expect(
+      distanceKm({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 1 }),
+    ).toBeCloseTo(111.2, 0);
+  });
   it('snaps to a ~5 km grid: never further than half a cell diagonal away', () => {
     for (const point of ukPoints) {
       const snapped = snapToGrid(point.latitude, point.longitude);

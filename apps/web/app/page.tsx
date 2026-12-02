@@ -1,21 +1,21 @@
-import Link from 'next/link';
-import Image from 'next/image';
-import { Search } from 'lucide-react';
-import { Text, Title3 } from '@fluentui/react-text';
 import type { ListingCategory } from '@zhelf/shared';
-import { isListingCategory } from '../src/categories';
 import { createSupabaseServerClient } from '../src/lib/supabase/server';
-import { isModerator } from '../src/lib/supabase/moderation';
-import { getListings, getSavedListingIds } from '../src/server/database';
-import SavedListingButton from '../components/saved-listing-button';
+
+import {
+  getActiveCategories,
+  getDiscoverySignals,
+  getListings,
+  getSavedListingIds,
+} from '../src/server/database';
 import ListingBrowser from '../components/listing-browser';
+import DiscoveryRail from '../components/discovery-rail';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; type?: string }>;
 }) {
   const filters = await searchParams;
   const supabase = await createSupabaseServerClient();
@@ -23,76 +23,59 @@ export default async function HomePage({
     data: { session },
   } = await supabase.auth.getSession();
   const listings = await getListings();
+  const categories = await getActiveCategories();
+  const signals = await getDiscoverySignals(session?.user.id);
   const savedListingIds = session
     ? await getSavedListingIds(session.user.id)
     : [];
   const initialCategory: 'All categories' | ListingCategory =
-    isListingCategory(filters.category)
+    filters.category && categories.includes(filters.category)
       ? filters.category
       : 'All categories';
+  const initialType = ['Sell', 'Swap', 'Give'].includes(filters.type ?? '') ? filters.type! : 'All types';
+  const byId = new Map(listings.map((listing) => [listing.id, listing]));
+  const selectIds = (ids: string[]) => ids.flatMap((id) => byId.has(id) ? [byId.get(id)!] : []);
+  const recommendations = signals.interests.length ? listings.filter((listing) => signals.interests.includes(listing.category) && listing.seller.id !== session?.user.id) : listings;
+  const browsing = Boolean(filters.q || filters.category || filters.type);
 
   return (
-    <main>
-      <section className='relative isolate flex min-h-[78svh] items-center justify-center overflow-hidden bg-slate-950 text-center'>
-        <Image
-          src='https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=1920&q=85'
-          alt='A collection of books ready to be discovered and shared'
-          fill
-          priority
-          sizes='100vw'
-          className='absolute inset-0 -z-10 object-cover object-center'
-        />
-        <div className='absolute inset-0 z-0 bg-slate-950/60' aria-hidden='true' />
-        <div className='relative z-10 mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8'>
-          <h1 className='animate-fade-up mx-auto mb-6 max-w-4xl text-4xl font-semibold text-white sm:text-5xl md:text-6xl lg:text-7xl'>
-            Share More,<br />Own Less.
-          </h1>
-          <p
-            className='animate-fade-up mx-auto mb-10 max-w-2xl text-lg text-white/85 sm:text-xl'
-            style={{ animationDelay: '0.1s' }}
-          >
-            Discover books, clothes, and more from your community. Buy, swap,
-            and pass along the things you no longer need.
-          </p>
-          <form
-            action='/#listings'
-            method='get'
-            className='animate-fade-up mx-auto flex w-full max-w-2xl flex-col items-stretch gap-3 sm:flex-row'
-            style={{ animationDelay: '0.2s' }}
-          >
-            <label className='relative min-w-0 flex-1'>
-              <span className='sr-only'>Search listings</span>
-              <Search className='absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-500' aria-hidden='true' />
-              <input
-                name='q'
-                type='search'
-                placeholder='Search for books or clothes...'
-                className='h-12 w-full rounded-lg border border-white/30 bg-white/95 pl-12 pr-4 text-left text-slate-900 placeholder:text-slate-500 outline-none backdrop-blur-sm focus:ring-2 focus:ring-white/70'
-              />
-            </label>
-            <button
-              type='submit'
-              className='h-12 w-full rounded-lg bg-[#e36b48] px-8 text-sm font-semibold text-white transition-colors hover:bg-[#cf5b3a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto'
-            >
-              Explore
-            </button>
-          </form>
-        </div>
-      </section>
-
-      <section id='listings' className='mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8'>
-        <div className='section-heading'>
-          <Title3 as='h2'>Fresh arrivals</Title3>
-          <Text className='muted'>Curated for your local community</Text>
+    <main className='discovery-page'>
+      <section
+        id='listings'
+        className='mx-auto max-w-7xl px-4 pb-24 pt-7 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8'
+      >
+        <div className='mb-2 flex items-end justify-between gap-4'>
+          <div>
+            <p className='mb-2 text-xs font-bold uppercase text-[#c8ec55]'>
+              Good things keep going
+            </p>
+            <h1 className='text-2xl font-bold text-white sm:text-3xl'>
+              Discover on Zhelf
+            </h1>
+          </div>
         </div>
 
         <ListingBrowser
+          key={`${filters.q ?? ''}:${initialCategory}:${initialType}`}
           listings={listings}
+          categories={categories}
           savedListingIds={savedListingIds}
           authenticated={Boolean(session)}
           initialSearch={filters.q ?? ''}
           initialCategory={initialCategory}
-        />
+          initialType={initialType}
+        >
+        {!browsing ? <div className='mt-7'>
+          <DiscoveryRail title='Featured listings' listings={selectIds(signals.featured)} href='/#listings' />
+          <DiscoveryRail title='Recently added' listings={listings} href='/#listings' />
+          <DiscoveryRail title='Recommended for you' listings={recommendations} href='/#listings' />
+          <DiscoveryRail title='Free items' listings={listings.filter((listing) => listing.tradeMode === 'Give')} href='/?type=Give#listings' />
+          <DiscoveryRail title='Available to swap' listings={listings.filter((listing) => listing.tradeMode === 'Swap' || listing.tradeMode === 'Sell or swap')} href='/?type=Swap#listings' />
+          <DiscoveryRail title='Books' listings={listings.filter((listing) => listing.category === 'Books')} href='/?category=Books#listings' />
+          <DiscoveryRail title='Clothing' listings={listings.filter((listing) => listing.category === 'Clothing')} href='/?category=Clothing#listings' />
+          <DiscoveryRail title='Popular listings' listings={selectIds(signals.popular)} href='/#listings' />
+        </div> : null}
+        </ListingBrowser>
       </section>
     </main>
   );

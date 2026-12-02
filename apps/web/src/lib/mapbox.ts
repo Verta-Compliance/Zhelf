@@ -55,7 +55,7 @@ export async function searchPlaces(
   url.searchParams.set('q', text);
   url.searchParams.set('access_token', MAPBOX_TOKEN);
   url.searchParams.set('autocomplete', 'true');
-  url.searchParams.set('types', 'place,locality,neighborhood,postcode');
+  url.searchParams.set('types', 'place,locality,district,region');
   url.searchParams.set('limit', '5');
   url.searchParams.set('language', 'en');
   if (COUNTRY) url.searchParams.set('country', COUNTRY);

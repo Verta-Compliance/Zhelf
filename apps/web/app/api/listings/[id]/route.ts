@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getListing, updateListing } from '../../../../src/server/database';
+import {
+  getActiveCategories,
+  getListing,
+  updateListing,
+  updateListingStatus,
+} from '../../../../src/server/database';
 import { createSupabaseServerClient } from '../../../../src/lib/supabase/server';
 import { deleteListing } from '../../../../src/server/database';
 import { parseListingInput } from '../../../../src/server/listing-input';
@@ -26,9 +31,15 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const listing = await getListing(id);
-
-  if (!listing) {
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const listing = await getListing(id, user?.id);
+  if (
+    !listing ||
+    (listing.status === 'Inactive' && user?.id !== listing.seller.id)
+  ) {
     return NextResponse.json(
       { error: { code: 'NOT_FOUND', message: 'Listing not found.' } },
       { status: 404 },
@@ -75,6 +86,20 @@ export async function PATCH(
     );
   }
 
+  if (body.action === 'Deactivate' || body.action === 'Reactivate') {
+    const status = body.action === 'Deactivate' ? 'Inactive' : 'Available';
+    const { id } = await params;
+    const updated = await updateListingStatus(id, user.id, status);
+    if (!updated) {
+      return NextResponse.json(
+        { error: { code: 'NOT_FOUND', message: 'Owned listing not found.' } },
+        { status: 404 },
+      );
+    }
+    await syncListingsToSearch([id]);
+    return NextResponse.json({ id, status });
+  }
+
   const input = parseListingInput(body);
   if (!input) {
     return NextResponse.json(
@@ -90,6 +115,21 @@ export async function PATCH(
   }
 
   const { id } = await params;
+  const existing = await getListing(id);
+  if (
+    !(await getActiveCategories()).includes(input.category) &&
+    existing?.category !== input.category
+  ) {
+    return NextResponse.json(
+      {
+        error: {
+          code: 'INVALID_CATEGORY',
+          message: 'Choose an available category.',
+        },
+      },
+      { status: 400 },
+    );
+  }
   const updated = await updateListing(id, user.id, input);
 
   if (!updated) {

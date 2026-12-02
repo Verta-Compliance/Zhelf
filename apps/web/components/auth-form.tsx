@@ -7,7 +7,7 @@ import { createSupabaseBrowserClient } from '../src/lib/supabase/client';
 
 type AuthMode = 'sign-in' | 'sign-up' | 'forgot-password';
 
-const inputClass = 'h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-[#e36b48] focus:ring-2 focus:ring-[#e36b48]/15';
+const inputClass = 'h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-[#9cbc35] focus:ring-2 focus:ring-[#c8ec55]/20';
 
 export function AuthForm({
   initialMode = 'sign-in',
@@ -126,12 +126,12 @@ export function AuthForm({
 
   if (sent) {
     return (
-      <section className='w-full max-w-md p-5 sm:p-8'>
+      <section className='w-full max-w-md rounded-xl border border-white/10 bg-[#f7f8f4] p-5 shadow-2xl sm:p-8'>
         <div className='grid justify-items-center gap-5 py-8 text-center'>
-          <CheckCircle2 className='size-12 text-[#e36b48]' aria-hidden='true' />
+          <CheckCircle2 className='size-12 text-[#9cbc35]' aria-hidden='true' />
           <div>
             <h1 className='text-3xl font-semibold text-slate-900'>Check your email</h1>
-            <p className='mt-3 break-words text-sm leading-6 text-slate-600'>
+            <p className='mt-3 wrap-break-word text-sm leading-6 text-slate-600'>
               {isForgot ? 'If an account exists for ' : 'Confirm your account using the link sent to '}
               <strong className='font-semibold text-slate-900'>{email}</strong>
               {isForgot ? ', you’ll receive a password reset link.' : '.'}
@@ -147,7 +147,7 @@ export function AuthForm({
 
   return (
     <section className='w-full max-w-md p-5 sm:p-8'>
-      <p className='mb-3 text-sm font-semibold text-[#c95535]'>Zhelf community</p>
+      <p className='mb-3 text-sm font-semibold text-[#58741f]'>Zhelf community</p>
       <h1 className='text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl'>
         {isForgot ? 'Forgot your password?' : isSignup ? 'Create your account' : 'Welcome back'}
       </h1>
@@ -189,13 +189,13 @@ export function AuthForm({
 
         {!isSignup && !isForgot ? (
           <div className='-mt-1 text-right'>
-            <button type='button' className='text-sm font-medium text-[#c95535] hover:underline' onClick={() => changeMode('forgot-password')}>Forgot password?</button>
+            <button type='button' className='text-sm font-medium text-[#58741f] hover:underline' onClick={() => changeMode('forgot-password')}>Forgot password?</button>
           </div>
         ) : null}
 
         {error ? <p role='alert' className='text-sm text-red-700'>{error}</p> : null}
 
-        <button type='submit' className='mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#e36b48] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#cf5b3a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e36b48] disabled:cursor-wait disabled:opacity-60' disabled={loading}>
+        <button type='submit' className='mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#c8ec55] px-4 text-sm font-semibold text-[#18201f] transition-colors hover:bg-[#b7dc44] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9cbc35] disabled:cursor-wait disabled:opacity-60' disabled={loading}>
           {loading ? <LoaderCircle className='size-4 animate-spin motion-reduce:animate-none' aria-hidden='true' /> : null}
           {loading ? 'Please wait…' : isForgot ? 'Send reset link' : isSignup ? 'Create account' : 'Sign in'}
           {!loading ? <ArrowRight className='size-4' aria-hidden='true' /> : null}

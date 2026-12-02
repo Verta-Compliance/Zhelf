@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import type { OfferType } from '@zhelf/shared';
 import { createSupabaseServerClient } from '../../../src/lib/supabase/server';
+import { getListing } from '../../../src/server/database';
 import {
   createMarketplaceOffer,
   ensureUserProfile,
   getMarketplaceOffers,
+  isUserBlocked,
 } from '../../../src/server/database';
 
 export async function GET() {
@@ -62,7 +64,7 @@ export async function POST(request: Request) {
 
   if (
     !listingId ||
-    (offerType !== 'Purchase' && offerType !== 'Swap') ||
+    (offerType !== 'Purchase' && offerType !== 'Swap' && offerType !== 'Give') ||
     message.length > 2000 ||
     (offerType === 'Purchase' &&
       (!Number.isFinite(amount) || !amount || amount <= 0)) ||
@@ -76,6 +78,19 @@ export async function POST(request: Request) {
         },
       },
       { status: 400 },
+    );
+  }
+
+  const listing = await getListing(listingId);
+  if (listing && await isUserBlocked(user.id, listing.seller.id)) {
+    return NextResponse.json(
+      {
+        error: {
+          code: 'BLOCKED',
+          message: 'You cannot make an offer to this user.',
+        },
+      },
+      { status: 403 },
     );
   }
 

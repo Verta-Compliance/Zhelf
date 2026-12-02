@@ -41,25 +41,31 @@ export async function PATCH(
       { status: 400 },
     );
   }
-  if (body.action !== 'Complete') {
+  if (body.action !== 'Complete' && body.action !== 'Cancel') {
     return NextResponse.json(
-      { error: { code: 'INVALID_INPUT', message: 'Action must be Complete.' } },
+      {
+        error: {
+          code: 'INVALID_INPUT',
+          message: 'Action must be Complete or Cancel.',
+        },
+      },
       { status: 400 },
     );
   }
 
   const { id } = await params;
-  const completed = await completeMarketplaceTransaction(id, user.id);
-  if (completed) {
+  const result = await completeMarketplaceTransaction(id, user.id, body.action);
+  if (result) {
     await syncListingsToSearch(await getTransactionListingIds(id));
   }
-  return completed
-    ? NextResponse.json({ id })
+  return result
+    ? NextResponse.json({ id, state: result })
     : NextResponse.json(
         {
           error: {
             code: 'NOT_FOUND',
-            message: 'Pending transaction not found.',
+            message:
+              'Transaction cannot be updated. Purchases require confirmed payment, and an active payment must be resolved before cancellation.',
           },
         },
         { status: 404 },

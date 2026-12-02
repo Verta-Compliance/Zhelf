@@ -6,6 +6,7 @@ import {
   createListing,
   ensureUserProfile,
   getListings,
+  getActiveCategories,
 } from '../../../src/server/database';
 
 export async function GET() {
@@ -57,6 +58,18 @@ export async function POST(request: Request) {
         },
       },
       { status: 401 },
+    );
+  }
+
+  if (!(await getActiveCategories()).includes(input.category)) {
+    return NextResponse.json(
+      {
+        error: {
+          code: 'INVALID_CATEGORY',
+          message: 'Choose an available category.',
+        },
+      },
+      { status: 400 },
     );
   }
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../../src/lib/supabase/server';
 import {
+  counterMarketplaceOffer,
   getTransactionListingIds,
   respondToMarketplaceOffer,
   withdrawMarketplaceOffer,
@@ -51,6 +52,30 @@ export async function PATCH(
         );
   }
 
+  if (body.action === 'Counter') {
+    const counterAmount =
+      body.counterAmount == null ? null : Number(body.counterAmount);
+    const countered = await counterMarketplaceOffer({
+      offerId: id,
+      sellerId: user.id,
+      amount: Number.isFinite(counterAmount) ? counterAmount : null,
+      swapListingId:
+        typeof body.swapListingId === 'string' ? body.swapListingId : null,
+      message: typeof body.message === 'string' ? body.message : '',
+    });
+    return countered
+      ? NextResponse.json({ transactionId: null })
+      : NextResponse.json(
+          {
+            error: {
+              code: 'NOT_FOUND',
+              message: 'Pending offer cannot be countered.',
+            },
+          },
+          { status: 404 },
+        );
+  }
+
   if (body.action !== 'Accept' && body.action !== 'Decline') {
     return NextResponse.json(
       {
@@ -65,7 +90,7 @@ export async function PATCH(
 
   const transactionId = await respondToMarketplaceOffer({
     offerId: id,
-    sellerId: user.id,
+    actorId: user.id,
     action: body.action,
   });
 

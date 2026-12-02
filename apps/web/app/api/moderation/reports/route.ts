@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../../src/lib/supabase/server';
-import { isModerator } from '../../../../src/lib/supabase/moderation';
-import { getListingReports } from '../../../../src/server/database';
+import {
+  getListingReports,
+  isDatabaseModerator,
+} from '../../../../src/server/database';
 
 export async function GET() {
   const supabase = await createSupabaseServerClient();
@@ -16,7 +18,7 @@ export async function GET() {
       { status: 401 },
     );
   }
-  if (!isModerator(user)) {
+  if (!(await isDatabaseModerator(user.id))) {
     return NextResponse.json(
       { error: { code: 'FORBIDDEN', message: 'Moderator access required.' } },
       { status: 403 },

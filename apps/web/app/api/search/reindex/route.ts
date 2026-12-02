@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../../src/lib/supabase/server';
-import { isModerator } from '../../../../src/lib/supabase/moderation';
+import { isDatabaseModerator } from '../../../../src/server/database';
 import { getListings } from '../../../../src/server/database';
 import {
   isSearchConfigured,
@@ -16,7 +16,7 @@ export async function POST() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user || !isModerator(user)) {
+  if (!user || !(await isDatabaseModerator(user.id))) {
     return NextResponse.json(
       {
         error: {

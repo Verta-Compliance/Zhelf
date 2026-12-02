@@ -18,10 +18,10 @@ export default function PreloginHeaderLinks({ compact = false }: { compact?: boo
 
   return (
     <div className='hidden shrink-0 items-center gap-3 sm:flex'>
-      <Link href='/auth?mode=sign-in' className='px-1 text-sm font-medium text-slate-700 transition-colors hover:text-[#d45b39]'>
+      <Link href='/auth?mode=sign-in' className='px-1 text-sm font-medium text-slate-700 transition-colors hover:text-[#58741f]'>
         Sign in
       </Link>
-      <Link href='/auth?mode=sign-up' className='rounded-lg border border-[#ded7d2] bg-white px-4 py-2.5 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50'>
+      <Link href='/auth?mode=sign-up' className='rounded-lg border border-[#dde3dc] bg-white px-4 py-2.5 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50'>
         Sign up
       </Link>
     </div>

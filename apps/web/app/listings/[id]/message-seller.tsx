@@ -8,9 +8,11 @@ import api from '../../../src/api';
 export default function MessageSeller({
   sellerId,
   sellerName,
+  listingId,
 }: {
   sellerId: string;
   sellerName: string;
+  listingId: string;
 }) {
   const router = useRouter();
   const [composing, setComposing] = useState(false);
@@ -34,6 +36,7 @@ export default function MessageSeller({
       const result = await api.createMessage({
         receiverId: sellerId,
         text: message,
+        listingId,
       });
       router.push(`/messages/${result.conversationId}`);
     } catch (sendError) {

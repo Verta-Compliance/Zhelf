@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Text, Title2, Title3 } from '@fluentui/react-text';
 import { createSupabaseServerClient } from '../../src/lib/supabase/server';
-import { getMarketplaceOffers } from '../../src/server/database';
+import {
+  getMarketplaceOffers,
+  getUserListings,
+} from '../../src/server/database';
 import OfferActions from './offer-actions';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +20,28 @@ export default async function OffersPage() {
   const offers = await getMarketplaceOffers(user.id);
   const incoming = offers.filter((offer) => offer.sellerId === user.id);
   const outgoing = offers.filter((offer) => offer.buyerId === user.id);
+  const swapBuyers = [
+    ...new Set(
+      incoming
+        .filter(
+          (offer) => offer.offerType === 'Swap' && offer.status === 'Pending',
+        )
+        .map((offer) => offer.buyerId),
+    ),
+  ];
+  const swapOptions = new Map(
+    await Promise.all(
+      swapBuyers.map(
+        async (buyerId) =>
+          [
+            buyerId,
+            (await getUserListings(buyerId, true)).filter(
+              (item) => item.status === 'Available',
+            ),
+          ] as const,
+      ),
+    ),
+  );
 
   return (
     <main className='container'>
@@ -58,6 +83,7 @@ export default async function OffersPage() {
               <OfferActions
                 offer={offer}
                 currentUserId={user.id}
+                counterListings={swapOptions.get(offer.buyerId) ?? []}
               />
             </article>
           ))

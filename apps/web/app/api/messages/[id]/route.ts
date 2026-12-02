@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../../src/lib/supabase/server';
 import {
   getConversation,
+  markConversationRead,
   replyToConversation,
 } from '../../../../src/server/database';
 
@@ -28,6 +29,7 @@ export async function GET(
   }
 
   const { id } = await params;
+  await markConversationRead(id, user.id);
   const conversation = await getConversation(id, user.id);
 
   if (!conversation) {

@@ -4,6 +4,8 @@ import { Title2 } from '@fluentui/react-text';
 import { createSupabaseServerClient } from '../../../src/lib/supabase/server';
 import { getConversation } from '../../../src/server/database';
 import ConversationView from './conversation-view';
+import BlockUserButton from '../../listings/[id]/block-user-button';
+import ReportUser from '../../users/[id]/report-user';
 
 export default async function ConversationPage({
   params,
@@ -24,7 +26,6 @@ export default async function ConversationPage({
   if (!conversation) {
     notFound();
   }
-
   return (
     <main className='container narrow'>
       <div className='section-heading'>
@@ -42,6 +43,13 @@ export default async function ConversationPage({
         conversation={conversation}
         currentUserId={user.id}
       />
+      <div className='mt-4 flex flex-wrap items-center gap-4'>
+        <BlockUserButton
+          userId={conversation.otherUser.id}
+          userName={conversation.otherUser.name}
+        />
+        <ReportUser userId={conversation.otherUser.id} />
+      </div>
     </main>
   );
 }

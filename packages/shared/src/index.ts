@@ -1,21 +1,8 @@
-export type ListingCategory =
-  | 'Books'
-  | 'Clothing'
-  | 'Shoes & Accessories'
-  | 'Electronics'
-  | 'Home & Garden'
-  | 'Toys & Games'
-  | 'Kids & Baby'
-  | 'Sports & Outdoors'
-  | 'Music & Instruments'
-  | 'Beauty & Personal Care'
-  | 'Art & Crafts'
-  | 'Movies & Media'
-  | 'Pet Supplies'
-  | 'Stationery & Office';
+export type ListingCategory = string;
 export type ListingCondition = 'Like New' | 'Good' | 'Acceptable' | 'Used';
-export type ListingStatus = 'Available' | 'Reserved' | 'Sold';
-export type ListingTradeMode = 'Sell' | 'Swap' | 'Sell or swap';
+export type ListingStatus = 'Available' | 'Reserved' | 'Sold' | 'Inactive';
+export type ListingTradeMode = 'Sell' | 'Swap' | 'Sell or swap' | 'Give';
+export type DeliveryMethod = 'Collection' | 'LocalDelivery' | 'Shipping';
 
 export interface User {
   id: string;
@@ -32,9 +19,11 @@ export interface Listing {
   title: string;
   price: number;
   category: ListingCategory;
+  subcategory?: string;
   condition: ListingCondition;
   tradeMode: ListingTradeMode;
   swapWanted: string;
+  deliveryMethods?: DeliveryMethod[];
   status: ListingStatus;
   description: string;
   location: string;
@@ -61,6 +50,8 @@ export interface ConversationMessage {
   senderId: string;
   text: string;
   createdAt: string;
+  listingId?: string | null;
+  listingTitle?: string | null;
 }
 
 export interface MessageConversation {
@@ -69,7 +60,7 @@ export interface MessageConversation {
   messages: ConversationMessage[];
 }
 
-export type OfferType = 'Purchase' | 'Swap';
+export type OfferType = 'Purchase' | 'Swap' | 'Give';
 export type OfferStatus =
   | 'Pending'
   | 'Accepted'
@@ -111,6 +102,7 @@ export interface MarketplaceOffer {
   swapListingTitle: string | null;
   message: string;
   status: OfferStatus;
+  counteredBySeller?: boolean;
   transactionId: string | null;
   createdAt: string;
 }
@@ -129,6 +121,8 @@ export interface MarketplaceTransaction {
   sellerId: string;
   sellerName: string;
   status: TransactionStatus;
+  buyerConfirmedAt: string | null;
+  sellerConfirmedAt: string | null;
   completedAt: string | null;
   reviewedByMe: boolean;
 }
@@ -136,10 +130,12 @@ export interface MarketplaceTransaction {
 export interface ListingCreateInput {
   title: string;
   category: ListingCategory;
+  subcategory?: string;
   price: number;
   condition: ListingCondition;
   tradeMode: ListingTradeMode;
   swapWanted: string;
+  deliveryMethods?: DeliveryMethod[];
   description: string;
   images: string[];
   location: string;

@@ -15,10 +15,10 @@ export default function OfferPanel({
   currentUserId: string | null;
   swapListings: Listing[];
 }) {
-  const canPurchase = listing.tradeMode !== 'Swap';
-  const canSwap = listing.tradeMode !== 'Sell';
+  const canPurchase = !['Swap', 'Give'].includes(listing.tradeMode);
+  const canSwap = !['Sell', 'Give'].includes(listing.tradeMode);
   const [offerType, setOfferType] = useState<OfferType>(
-    canPurchase ? 'Purchase' : 'Swap',
+    listing.tradeMode === 'Give' ? 'Give' : canPurchase ? 'Purchase' : 'Swap',
   );
   const [amount, setAmount] = useState(String(listing.price || ''));
   const [swapListingId, setSwapListingId] = useState(swapListings[0]?.id ?? '');
@@ -57,6 +57,43 @@ export default function OfferPanel({
   if (listing.status !== 'Available') {
     return (
       <p className='muted'>This listing is no longer available for offers.</p>
+    );
+  }
+
+  if (listing.tradeMode === 'Give') {
+    async function requestGive(event: FormEvent<HTMLFormElement>) {
+      event.preventDefault();
+      setBusy(true);
+      setFeedback(null);
+      setError(null);
+      try {
+        await api.createMarketplaceOffer({
+          listingId: listing.id,
+          offerType: 'Give',
+          amount: null,
+          swapListingId: null,
+          message: message.trim(),
+        });
+        setFeedback('Request sent. The giver can arrange collection or delivery.');
+      } catch (requestError) {
+        setError(requestError instanceof Error ? requestError.message : 'Unable to request this item.');
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    return (
+      <form className='form-panel offer-panel' onSubmit={requestGive}>
+        <h2>Request this item</h2>
+        <p className='muted'>This item is free. Leave a short note for the giver.</p>
+        <label>
+          <span>Message (optional)</span>
+          <textarea value={message} maxLength={2000} onChange={(event) => setMessage(event.target.value)} />
+        </label>
+        {error ? <p role='alert' className='status-banner error'>{error}</p> : null}
+        {feedback ? <p role='status' className='status-banner success'>{feedback}</p> : null}
+        {!feedback ? <Button appearance='primary' type='submit' disabled={busy}>{busy ? 'Sending...' : 'Request item'}</Button> : null}
+      </form>
     );
   }
 
@@ -150,8 +187,7 @@ export default function OfferPanel({
         </label>
       ) : (
         <p className='muted'>
-          You need an available listing marked Swap or Sell or swap to make a
-          swap offer.
+          You need an available listing to make a swap offer.
         </p>
       )}
 

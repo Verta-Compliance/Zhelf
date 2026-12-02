@@ -1,8 +1,9 @@
 'use client';
 
 import { Button } from '@fluentui/react-button';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { MessageConversation } from '@zhelf/shared';
 import api from '../../../src/api';
 
@@ -17,6 +18,10 @@ export default function ConversationView({
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void api.getConversation(conversation.id).catch(() => undefined);
+  }, [conversation.id]);
 
   async function sendReply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,6 +60,7 @@ export default function ConversationView({
             key={message.id}
             className={`conversation-message ${message.senderId === currentUserId ? 'own' : 'other'}`}
           >
+            {message.listingId && message.listingTitle ? <Link href={`/listings/${message.listingId}`} className='text-sm font-semibold underline'>{message.listingTitle}</Link> : null}
             <p>{message.text}</p>
             <time dateTime={message.createdAt}>
               {`${message.createdAt.slice(0, 16).replace('T', ' ')} UTC`}

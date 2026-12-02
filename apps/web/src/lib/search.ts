@@ -78,7 +78,10 @@ export interface SearchParams {
 }
 
 /** Only whitelisted facet values reach the filter string, so user input cannot alter it. */
-export function buildSearchParams(input: SearchQuery): SearchParams {
+export function buildSearchParams(
+  input: SearchQuery,
+  allowedCategories: readonly string[] = LISTING_CATEGORIES,
+): SearchParams {
   const params: SearchParams = {
     query: input.q.trim().slice(0, 200),
     hitsPerPage: SEARCH_PAGE_SIZE,
@@ -87,8 +90,8 @@ export function buildSearchParams(input: SearchQuery): SearchParams {
   };
 
   const filters: string[] = [];
-  const category = LISTING_CATEGORIES.find((item) => item === input.category);
-  if (category) filters.push(`category:"${category}"`);
+  const category = allowedCategories.find((item) => item === input.category);
+  if (category) filters.push(`category:${JSON.stringify(category)}`);
   const condition = LISTING_CONDITIONS.find((item) => item === input.condition);
   if (condition) filters.push(`condition:"${condition}"`);
   if (filters.length) params.filters = filters.join(' AND ');

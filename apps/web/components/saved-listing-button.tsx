@@ -51,7 +51,7 @@ export default function SavedListingButton({
     <span className='relative inline-flex'>
       <button
         type='button'
-        className='flex size-10 items-center justify-center rounded-full border border-white/80 bg-white/95 text-slate-700 shadow-sm transition-colors hover:bg-white hover:text-[#d45b39] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e36b48] disabled:cursor-wait disabled:opacity-60'
+        className='flex size-10 items-center justify-center rounded-full border border-white/80 bg-white/95 text-slate-700 shadow-sm transition-colors hover:bg-white hover:text-[#58741f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9cbc35] disabled:cursor-wait disabled:opacity-60'
         aria-label={label}
         aria-pressed={saved}
         title={label}
@@ -59,7 +59,7 @@ export default function SavedListingButton({
         onClick={toggleSaved}
       >
         {saved ? (
-          <BookmarkCheck className='size-5 text-[#d45b39]' aria-hidden='true' />
+          <BookmarkCheck className='size-5 text-[#58741f]' aria-hidden='true' />
         ) : (
           <Bookmark className='size-5' aria-hidden='true' />
         )}

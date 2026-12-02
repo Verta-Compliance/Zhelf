@@ -33,10 +33,13 @@ function client() {
 }
 
 /** Ranked listing IDs for a query; the caller loads full listings from the database. */
-export async function searchListingIds(query: SearchQuery): Promise<string[]> {
+export async function searchListingIds(
+  query: SearchQuery,
+  categories?: readonly string[],
+): Promise<string[]> {
   const response = await client().searchSingleIndex<{ objectID: string }>({
     indexName: indexName(),
-    searchParams: buildSearchParams(query),
+    searchParams: buildSearchParams(query, categories),
   });
   return response.hits.map((hit) => hit.objectID);
 }

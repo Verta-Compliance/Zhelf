@@ -1,0 +1,2 @@
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS featured boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS listings_featured_idx ON listings (created_at DESC) WHERE featured AND removed_at IS NULL;

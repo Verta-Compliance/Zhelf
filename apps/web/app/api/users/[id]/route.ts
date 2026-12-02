@@ -9,11 +9,14 @@ export async function GET(
   const user = await getUser(id);
 
   if (!user) {
-    return NextResponse.json({ error: { code: 'NOT_FOUND', message: 'User not found.' } }, { status: 404 });
+    return NextResponse.json(
+      { error: { code: 'NOT_FOUND', message: 'User not found.' } },
+      { status: 404 },
+    );
   }
 
   return NextResponse.json({
     user,
-    listings: await getUserListings(user.id),
+    listings: await getUserListings(user.id, true),
   });
 }

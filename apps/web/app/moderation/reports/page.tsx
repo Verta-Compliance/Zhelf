@@ -2,8 +2,10 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Text, Title2, Title3 } from '@fluentui/react-text';
 import { createSupabaseServerClient } from '../../../src/lib/supabase/server';
-import { isModerator } from '../../../src/lib/supabase/moderation';
-import { getListingReports } from '../../../src/server/database';
+import {
+  getListingReports,
+  isDatabaseModerator,
+} from '../../../src/server/database';
 import ReportReviewActions from './review-actions';
 
 export default async function ModerationReportsPage() {
@@ -13,7 +15,7 @@ export default async function ModerationReportsPage() {
     error,
   } = await supabase.auth.getUser();
   if (error || !user) redirect('/auth');
-  if (!isModerator(user)) notFound();
+  if (!(await isDatabaseModerator(user.id))) notFound();
 
   const reports = await getListingReports();
 

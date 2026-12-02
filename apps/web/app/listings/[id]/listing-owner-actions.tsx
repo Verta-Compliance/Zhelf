@@ -11,10 +11,15 @@ import type {
   ListingTradeMode,
 } from '@zhelf/shared';
 import api from '../../../src/api';
-import { LISTING_CATEGORIES } from '../../../src/categories';
 import LocationInput from '../../../components/location-input';
 
-export default function ListingOwnerActions({ listing }: { listing: Listing }) {
+export default function ListingOwnerActions({
+  listing,
+  categories,
+}: {
+  listing: Listing;
+  categories: string[];
+}) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -23,9 +28,11 @@ export default function ListingOwnerActions({ listing }: { listing: Listing }) {
     title: listing.title,
     price: listing.price,
     category: listing.category,
+    subcategory: listing.subcategory ?? '',
     condition: listing.condition,
     tradeMode: listing.tradeMode,
     swapWanted: listing.swapWanted,
+    deliveryMethods: listing.deliveryMethods ?? [],
     description: listing.description,
     images: listing.images,
     location: listing.location,
@@ -44,7 +51,7 @@ export default function ListingOwnerActions({ listing }: { listing: Listing }) {
     setForm((current) => ({
       ...current,
       tradeMode,
-      price: tradeMode === 'Swap' ? 0 : current.price,
+      price: tradeMode === 'Swap' || tradeMode === 'Give' ? 0 : current.price,
     }));
   }
 
@@ -62,6 +69,36 @@ export default function ListingOwnerActions({ listing }: { listing: Listing }) {
         saveError instanceof Error
           ? saveError.message
           : 'Unable to save listing changes.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateStatus(action: 'Deactivate' | 'Reactivate') {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/listings/${encodeURIComponent(listing.id)}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action }),
+        },
+      );
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(
+          body?.error?.message || 'Unable to update listing status.',
+        );
+      }
+      router.refresh();
+    } catch (statusError) {
+      setError(
+        statusError instanceof Error
+          ? statusError.message
+          : 'Unable to update listing status.',
       );
     } finally {
       setBusy(false);
@@ -100,6 +137,23 @@ export default function ListingOwnerActions({ listing }: { listing: Listing }) {
         >
           Edit listing
         </Button>
+        {listing.status === 'Inactive' ? (
+          <Button
+            appearance='secondary'
+            onClick={() => updateStatus('Reactivate')}
+            disabled={busy}
+          >
+            Reactivate
+          </Button>
+        ) : (
+          <Button
+            appearance='secondary'
+            onClick={() => updateStatus('Deactivate')}
+            disabled={busy}
+          >
+            Deactivate
+          </Button>
+        )}
         <Button
           appearance='secondary'
           onClick={removeListing}
@@ -143,15 +197,17 @@ export default function ListingOwnerActions({ listing }: { listing: Listing }) {
         </label>
         <label>
           <span>
-            {form.tradeMode === 'Swap' ? 'Price (not used for swaps)' : 'Price'}
+            {form.tradeMode === 'Swap' || form.tradeMode === 'Give'
+              ? 'Price (not used)'
+              : 'Price'}
           </span>
           <input
             type='number'
             value={form.price}
             min='0.01'
             step='0.01'
-            required={form.tradeMode !== 'Swap'}
-            disabled={form.tradeMode === 'Swap'}
+            required={form.tradeMode !== 'Swap' && form.tradeMode !== 'Give'}
+            disabled={form.tradeMode === 'Swap' || form.tradeMode === 'Give'}
             onChange={(event) =>
               updateField('price', Number(event.target.value))
             }
@@ -165,7 +221,7 @@ export default function ListingOwnerActions({ listing }: { listing: Listing }) {
               updateField('category', event.target.value as ListingCategory)
             }
           >
-            {LISTING_CATEGORIES.map((name) => (
+            {[...new Set([listing.category, ...categories])].map((name) => (
               <option
                 key={name}
                 value={name}
@@ -200,11 +256,21 @@ export default function ListingOwnerActions({ listing }: { listing: Listing }) {
             <option value='Sell'>Sell</option>
             <option value='Swap'>Swap</option>
             <option value='Sell or swap'>Sell or swap</option>
+            <option value='Give'>Give</option>
           </select>
         </label>
       </div>
 
-      {form.tradeMode !== 'Sell' ? (
+      <label>
+        <span>Subcategory</span>
+        <input
+          value={form.subcategory ?? ''}
+          maxLength={100}
+          onChange={(event) => updateField('subcategory', event.target.value)}
+        />
+      </label>
+
+      {form.tradeMode === 'Swap' || form.tradeMode === 'Sell or swap' ? (
         <label>
           <span>What would you swap for?</span>
           <textarea
@@ -234,6 +300,34 @@ export default function ListingOwnerActions({ listing }: { listing: Listing }) {
         onChange={(place) => setForm((current) => ({ ...current, ...place }))}
         required
       />
+      <fieldset>
+        <legend>Delivery and collection</legend>
+        {(
+          [
+            ['Collection', 'Collection'],
+            ['LocalDelivery', 'Local delivery'],
+            ['Shipping', 'Shipping'],
+          ] as const
+        ).map(([value, label]) => (
+          <label key={value}>
+            <input
+              type='checkbox'
+              checked={form.deliveryMethods?.includes(value) ?? false}
+              onChange={(event) =>
+                updateField(
+                  'deliveryMethods',
+                  event.target.checked
+                    ? [...(form.deliveryMethods ?? []), value]
+                    : (form.deliveryMethods ?? []).filter(
+                        (item) => item !== value,
+                      ),
+                )
+              }
+            />{' '}
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <label>
         <span>Photo URLs, one per line</span>
         <textarea

@@ -4,6 +4,7 @@ import {
   createMessage,
   ensureUserProfile,
   getMessages,
+  isUserBlocked,
 } from '../../../src/server/database';
 
 async function getAuthenticatedUser() {
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
   const receiverId =
     typeof body.receiverId === 'string' ? body.receiverId.trim() : '';
   const text = typeof body.text === 'string' ? body.text.trim() : '';
+  const listingId = typeof body.listingId === 'string' ? body.listingId.trim() : undefined;
 
   if (!receiverId || receiverId === user.id || !text || text.length > 2000) {
     return NextResponse.json(
@@ -76,6 +78,18 @@ export async function POST(request: Request) {
         },
       },
       { status: 400 },
+    );
+  }
+
+  if (await isUserBlocked(user.id, receiverId)) {
+    return NextResponse.json(
+      {
+        error: {
+          code: 'BLOCKED',
+          message: 'You cannot message this user.',
+        },
+      },
+      { status: 403 },
     );
   }
 
@@ -92,6 +106,7 @@ export async function POST(request: Request) {
     senderId: user.id,
     receiverId,
     text,
+    listingId,
   });
 
   if (!result) {

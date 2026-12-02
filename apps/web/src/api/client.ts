@@ -140,12 +140,23 @@ export const liveClient: ApiClient = {
       body: JSON.stringify(input),
     });
   },
-  async updateMarketplaceOffer(id, action) {
+  async updateMarketplaceOffer(
+    id,
+    action,
+    counterAmount,
+    counterMessage,
+    counterSwapListingId,
+  ) {
     return request<{ transactionId: string | null }>(
       `/offers/${encodeURIComponent(id)}`,
       {
         method: 'PATCH',
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({
+          action,
+          counterAmount,
+          message: counterMessage,
+          swapListingId: counterSwapListingId,
+        }),
       },
     );
   },
@@ -155,10 +166,10 @@ export const liveClient: ApiClient = {
     );
     return result.transactions;
   },
-  async completeMarketplaceTransaction(id) {
+  async completeMarketplaceTransaction(id, action = 'Complete') {
     return request<{ id: string }>(`/transactions/${encodeURIComponent(id)}`, {
       method: 'PATCH',
-      body: JSON.stringify({ action: 'Complete' }),
+      body: JSON.stringify({ action }),
     });
   },
   async createMarketplaceReview(input) {

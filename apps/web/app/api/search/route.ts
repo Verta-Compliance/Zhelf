@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getListingsByIds } from '../../../src/server/database';
+import {
+  getActiveCategories,
+  getListingsByIds,
+} from '../../../src/server/database';
 import {
   isSearchConfigured,
   searchListingIds,
@@ -29,16 +32,19 @@ export async function GET(request: Request) {
   const longitude = number(params.get('lng'));
 
   try {
-    const ids = await searchListingIds({
-      q: params.get('q') ?? '',
-      category: params.get('category') ?? undefined,
-      condition: params.get('condition') ?? undefined,
-      near:
-        latitude !== undefined && longitude !== undefined
-          ? { latitude, longitude }
-          : undefined,
-      radiusKm: number(params.get('radiusKm')),
-    });
+    const ids = await searchListingIds(
+      {
+        q: params.get('q') ?? '',
+        category: params.get('category') ?? undefined,
+        condition: params.get('condition') ?? undefined,
+        near:
+          latitude !== undefined && longitude !== undefined
+            ? { latitude, longitude }
+            : undefined,
+        radiusKm: number(params.get('radiusKm')),
+      },
+      await getActiveCategories(),
+    );
 
     return NextResponse.json({ items: await getListingsByIds(ids) });
   } catch (error) {

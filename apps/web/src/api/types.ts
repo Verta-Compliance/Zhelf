@@ -8,6 +8,7 @@ import type {
   MarketplaceTransaction,
   MessageConversation,
   MessageThread,
+  OfferType,
   User,
 } from '@zhelf/shared';
 
@@ -29,6 +30,7 @@ export interface ApiClient {
   createMessage(payload: {
     receiverId: string;
     text: string;
+    listingId?: string;
   }): Promise<{ conversationId: string; message: string }>;
   replyToConversation(
     id: string,
@@ -37,17 +39,23 @@ export interface ApiClient {
   getMarketplaceOffers(): Promise<MarketplaceOffer[]>;
   createMarketplaceOffer(input: {
     listingId: string;
-    offerType: 'Purchase' | 'Swap';
+    offerType: OfferType;
     amount: number | null;
     swapListingId: string | null;
     message: string;
   }): Promise<{ id: string }>;
   updateMarketplaceOffer(
     id: string,
-    action: 'Accept' | 'Decline' | 'Withdraw',
+    action: 'Accept' | 'Decline' | 'Withdraw' | 'Counter',
+    counterAmount?: number,
+    counterMessage?: string,
+    counterSwapListingId?: string,
   ): Promise<{ transactionId: string | null }>;
   getMarketplaceTransactions(): Promise<MarketplaceTransaction[]>;
-  completeMarketplaceTransaction(id: string): Promise<{ id: string }>;
+  completeMarketplaceTransaction(
+    id: string,
+    action?: 'Complete' | 'Cancel',
+  ): Promise<{ id: string }>;
   createMarketplaceReview(input: {
     transactionId: string;
     rating: number;

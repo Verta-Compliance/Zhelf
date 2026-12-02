@@ -18,6 +18,9 @@ export default function TransactionActions({
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [disputeReason, setDisputeReason] = useState('Item not received');
+  const [disputeDetails, setDisputeDetails] = useState('');
+  const [disputeSent, setDisputeSent] = useState(false);
   const revieweeName =
     transaction.buyerId === currentUserId
       ? transaction.sellerName
@@ -27,7 +30,7 @@ export default function TransactionActions({
     setBusy(true);
     setError(null);
     try {
-      await api.completeMarketplaceTransaction(transaction.id);
+      await api.completeMarketplaceTransaction(transaction.id, 'Complete');
       router.refresh();
     } catch (completeError) {
       setError(
@@ -62,15 +65,112 @@ export default function TransactionActions({
     }
   }
 
+  async function pay() {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/payments/checkout/${encodeURIComponent(transaction.id)}`,
+        {
+          method: 'POST',
+        },
+      );
+      const body = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(
+          body?.error?.message || 'Payment checkout unavailable.',
+        );
+      if (body?.url) window.location.assign(body.url);
+    } catch (paymentError) {
+      setError(
+        paymentError instanceof Error
+          ? paymentError.message
+          : 'Payment checkout unavailable.',
+      );
+      setBusy(false);
+    }
+  }
+
+  async function submitDispute(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/disputes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          transactionId: transaction.id,
+          reason: disputeReason,
+          details: disputeDetails,
+        }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok)
+        throw new Error(body?.error?.message || 'Unable to report dispute.');
+      setDisputeSent(true);
+    } catch (disputeError) {
+      setError(
+        disputeError instanceof Error
+          ? disputeError.message
+          : 'Unable to report dispute.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancel() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.completeMarketplaceTransaction(transaction.id, 'Cancel');
+      router.refresh();
+    } catch (cancelError) {
+      setError(
+        cancelError instanceof Error
+          ? cancelError.message
+          : 'Unable to cancel transaction.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (transaction.status === 'Pending') {
+    const confirmedByMe =
+      transaction.buyerId === currentUserId
+        ? Boolean(transaction.buyerConfirmedAt)
+        : Boolean(transaction.sellerConfirmedAt);
     return (
-      <div>
+      <div className='grid gap-3'>
+        {transaction.transactionType === 'Purchase' &&
+        transaction.buyerId === currentUserId ? (
+          <Button
+            appearance='secondary'
+            onClick={pay}
+            disabled={busy || !transaction.amount}
+          >
+            {busy ? 'Opening...' : 'Pay securely'}
+          </Button>
+        ) : null}
         <Button
           appearance='primary'
           onClick={complete}
-          disabled={busy}
+          disabled={busy || confirmedByMe}
         >
-          {busy ? 'Updating...' : 'Mark transaction complete'}
+          {busy
+            ? 'Updating...'
+            : confirmedByMe
+              ? 'Already confirmed'
+              : 'Confirm completion'}
+        </Button>
+        <Button
+          appearance='secondary'
+          onClick={cancel}
+          disabled={busy || confirmedByMe}
+        >
+          Cancel transaction
         </Button>
         {error ? (
           <p
@@ -80,6 +180,37 @@ export default function TransactionActions({
             {error}
           </p>
         ) : null}
+        <form
+          className='grid gap-2 border-t border-slate-200 pt-3'
+          onSubmit={submitDispute}
+        >
+          <label className='grid gap-1 text-xs font-medium text-slate-700'>
+            Dispute reason
+            <select
+              value={disputeReason}
+              onChange={(event) => setDisputeReason(event.target.value)}
+            >
+              <option>Item not received</option>
+              <option>Item not as described</option>
+              <option>Payment issue</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <textarea
+            value={disputeDetails}
+            onChange={(event) => setDisputeDetails(event.target.value)}
+            maxLength={4000}
+            placeholder='Add details for moderators.'
+            className='min-h-20 rounded-md border border-slate-300 p-2 text-sm'
+          />
+          <Button
+            appearance='transparent'
+            type='submit'
+            disabled={busy || disputeSent}
+          >
+            {disputeSent ? 'Dispute reported' : 'Report dispute'}
+          </Button>
+        </form>
       </div>
     );
   }

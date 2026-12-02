@@ -32,7 +32,7 @@ export default function HeaderSearchPanel({
     <>
       <button
         type='button'
-        className='flex size-8 items-center justify-center rounded-lg text-slate-800 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e36b48] sm:size-10'
+        className='flex size-8 items-center justify-center rounded-lg text-slate-800 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9cbc35] sm:size-10'
         aria-label='Search listings'
         aria-expanded={open}
         aria-controls='header-search-panel'
@@ -43,7 +43,7 @@ export default function HeaderSearchPanel({
       </button>
 
       {open && typeof document !== 'undefined' ? createPortal(
-        <div className='fixed inset-0 z-[100] h-dvh w-screen overflow-y-auto'>
+        <div className='fixed inset-0 z-100 h-dvh w-screen overflow-y-auto'>
           <button
             type='button'
             className='absolute inset-0 h-full w-full cursor-default bg-slate-950/45'
@@ -59,7 +59,7 @@ export default function HeaderSearchPanel({
           >
             <div className='mb-8 flex items-center justify-between gap-4'>
               <div>
-                <p className='text-sm font-medium text-[#d45b39]'>Marketplace</p>
+                <p className='text-sm font-medium text-[#58741f]'>Marketplace</p>
                 <h2 id='header-search-title' className='mt-1 text-xl font-semibold text-slate-900'>Search listings</h2>
               </div>
               <button
@@ -80,7 +80,7 @@ export default function HeaderSearchPanel({
                   name='q'
                   type='search'
                   placeholder='Books, clothing, or location'
-                  className='h-11 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#e36b48] focus:ring-2 focus:ring-[#e36b48]/15'
+                  className='h-11 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#9cbc35] focus:ring-2 focus:ring-[#c8ec55]/20'
                 />
               </label>
               <label className='grid gap-2 text-sm font-medium text-slate-700'>
@@ -88,7 +88,7 @@ export default function HeaderSearchPanel({
                 <select
                   name='category'
                   defaultValue='All categories'
-                  className='h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[#e36b48] focus:ring-2 focus:ring-[#e36b48]/15'
+                  className='h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-[#9cbc35] focus:ring-2 focus:ring-[#c8ec55]/20'
                 >
                   <option>All categories</option>
                   {categories.map((category) => (
@@ -98,7 +98,7 @@ export default function HeaderSearchPanel({
               </label>
               <button
                 type='submit'
-                className='mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#e36b48] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#cf5b3a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e36b48]'
+                className='mt-1 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#c8ec55] px-4 text-sm font-semibold text-[#18201f] transition-colors hover:bg-[#b7dc44] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9cbc35]'
               >
                 <Search className='size-4' aria-hidden='true' />
                 Search listings

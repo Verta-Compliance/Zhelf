@@ -10,7 +10,35 @@ const imageExtensions: Record<string, string> = {
   'image/gif': 'gif',
 };
 
-export async function uploadListingImages(files: File[]): Promise<{
+async function compressImage(file: File): Promise<File> {
+  if (file.type === 'image/gif' || typeof createImageBitmap !== 'function')
+    return file;
+  const image = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1920 / Math.max(image.width, image.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) return file;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', 0.82),
+    );
+    if (!blob || blob.type !== 'image/webp' || blob.size >= file.size)
+      return file;
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.webp`, {
+      type: blob.type,
+    });
+  } finally {
+    image.close();
+  }
+}
+
+export async function uploadListingImages(
+  files: File[],
+  onProgress?: (completed: number, total: number) => void,
+): Promise<{
   urls: string[];
   paths: string[];
 }> {
@@ -31,7 +59,12 @@ export async function uploadListingImages(files: File[]): Promise<{
   const paths: string[] = [];
 
   try {
-    for (const file of files) {
+    onProgress?.(0, files.length);
+    for (const original of files) {
+      if (!imageExtensions[original.type]) {
+        throw new Error('Use a JPEG, PNG, WebP, or GIF image.');
+      }
+      const file = await compressImage(original);
       const extension = imageExtensions[file.type];
       if (!extension) {
         throw new Error('Use a JPEG, PNG, WebP, or GIF image.');
@@ -52,6 +85,7 @@ export async function uploadListingImages(files: File[]): Promise<{
       urls.push(
         supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl,
       );
+      onProgress?.(paths.length, files.length);
     }
 
     return { urls, paths };
