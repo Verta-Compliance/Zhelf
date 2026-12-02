@@ -1,3 +1,5 @@
+import Image from 'next/image';
+import Link from 'next/link';
 import type { ListingCategory } from '@zhelf/shared';
 import { createSupabaseServerClient } from '../src/lib/supabase/server';
 
@@ -7,7 +9,7 @@ import {
   getListings,
   getSavedListingIds,
 } from '../src/server/database';
-import ListingBrowser from '../components/listing-browser';
+import ListingBrowser, { type DiscoveryFilters } from '../components/listing-browser';
 import DiscoveryRail from '../components/discovery-rail';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +17,7 @@ export const dynamic = 'force-dynamic';
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; type?: string }>;
+  searchParams: Promise<DiscoveryFilters>;
 }) {
   const filters = await searchParams;
   const supabase = await createSupabaseServerClient();
@@ -45,10 +47,27 @@ export default async function HomePage({
           listing.seller.id !== session?.user.id,
       )
     : listings;
-  const browsing = Boolean(filters.q || filters.category || filters.type);
+  const browsing = Boolean(filters.q || filters.category || filters.type || filters.condition || filters.subcategory || filters.minPrice || filters.maxPrice || filters.location || filters.sort || (filters.lat && filters.lng));
 
   return (
     <main className='discovery-page'>
+      <section className='relative isolate flex min-h-80 items-center overflow-hidden bg-[#2c332c] sm:min-h-96'>
+        <Image
+          src='https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1920&q=85'
+          alt='Clothing displayed on a rail'
+          fill
+          priority
+          sizes='100vw'
+          className='absolute inset-0 -z-10 object-cover object-center'
+        />
+        <div className='absolute inset-0 -z-10 bg-black/45' aria-hidden='true' />
+        <div className='mx-auto w-full max-w-7xl px-5 py-12 sm:px-6 lg:px-8'>
+          <p className='mb-3 text-xs font-bold uppercase text-[#d9f683]'>Good things keep going</p>
+          <h1 className='text-5xl font-extrabold text-white sm:text-6xl'>Zhelf<span className='text-[#c8ec55]'>.</span></h1>
+          <p className='mt-4 max-w-md text-lg leading-7 text-white sm:text-xl'>Make room for something new to you.</p>
+          <Link href='/sell' className='mt-6 inline-flex min-h-12 items-center rounded-md bg-[#c8ec55] px-6 text-sm font-bold text-[#18201f] hover:bg-[#b7dc44]'>List an item</Link>
+        </div>
+      </section>
       <section
         id='listings'
         className='mx-auto max-w-7xl px-4 pb-24 pt-7 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8'
@@ -58,21 +77,20 @@ export default async function HomePage({
             <p className='mb-2 text-xs font-bold uppercase text-[#c8ec55]'>
               Good things keep going
             </p>
-            <h1 className='text-2xl font-bold text-white sm:text-3xl'>
+            <h2 className='text-2xl font-bold text-white sm:text-3xl'>
               Discover on Zhelf
-            </h1>
+            </h2>
           </div>
         </div>
 
         <ListingBrowser
-          key={`${filters.q ?? ''}:${initialCategory}:${initialType}`}
+          key={JSON.stringify(filters)}
           listings={listings}
-          categories={categories}
           savedListingIds={savedListingIds}
           authenticated={Boolean(session)}
-          initialSearch={filters.q ?? ''}
           initialCategory={initialCategory}
           initialType={initialType}
+          filters={filters}
         >
           {!browsing ? (
             <div className='mt-7'>

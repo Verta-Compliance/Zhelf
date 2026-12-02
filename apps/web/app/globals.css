@@ -106,6 +106,19 @@
   background: #fff;
   border-bottom: 1px solid #e5e7eb;
 }
+
+@keyframes search-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.search-sidebar {
+  animation: search-slide-in 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-sidebar { animation: none; }
+}
 .site-header-main {
   max-width: 1180px;
   margin: 0 auto;
