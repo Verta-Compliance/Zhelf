@@ -110,8 +110,12 @@ describe.skipIf(!enabled)(
         (await getPaymentCheckoutTransaction(id, buyerId))?.amountMinor,
       ).toBe(1500);
       expect(await completeMarketplaceTransaction(id, buyerId)).toBeNull();
-      expect((await reservePaymentCheckout(id, buyerId))?.amountMinor).toBe(1500);
-      expect(await completeMarketplaceTransaction(id, buyerId, 'Cancel')).toBeNull();
+      expect((await reservePaymentCheckout(id, buyerId))?.amountMinor).toBe(
+        1500,
+      );
+      expect(
+        await completeMarketplaceTransaction(id, buyerId, 'Cancel'),
+      ).toBeNull();
       await upsertPaymentRecord({
         transactionId: id,
         providerPaymentId: 'session_test',
@@ -266,13 +270,32 @@ describe.skipIf(!enabled)(
     });
 
     it('keeps precise listing and profile locations private', async () => {
-      await pool!.query('UPDATE users SET location = $2 WHERE id = $1', [sellerId, '10 Private Road']);
-      const listing = await createListing({ sellerId, title: 'Private location', price: 5, category: 'Books', condition: 'Good', tradeMode: 'Sell', description: '', location: '10 Private Road', latitude: 51.5072, longitude: -0.1276, images: [] });
+      await pool!.query('UPDATE users SET location = $2 WHERE id = $1', [
+        sellerId,
+        '10 Private Road',
+      ]);
+      const listing = await createListing({
+        sellerId,
+        title: 'Private location',
+        price: 5,
+        category: 'Books',
+        condition: 'Good',
+        tradeMode: 'Sell',
+        description: '',
+        location: '10 Private Road',
+        latitude: 51.5072,
+        longitude: -0.1276,
+        images: [],
+      });
       const publicListing = await getListing(listing.id);
       expect(publicListing?.location).not.toContain('Private Road');
       expect(publicListing?.latitude).not.toBe(51.5072);
-      expect((await getListing(listing.id, sellerId))?.location).toBe('10 Private Road');
-      expect((await getListing(listing.id, buyerId))?.location).not.toContain('Private Road');
+      expect((await getListing(listing.id, sellerId))?.location).toBe(
+        '10 Private Road',
+      );
+      expect((await getListing(listing.id, buyerId))?.location).not.toContain(
+        'Private Road',
+      );
       expect((await getUser(sellerId))?.location).toBe('');
       expect((await getUser(sellerId, true))?.location).toBe('10 Private Road');
     });
@@ -283,35 +306,105 @@ describe.skipIf(!enabled)(
         await client.query('BEGIN');
         await client.query('CREATE ROLE authenticated NOLOGIN');
         await client.query('CREATE ROLE anon NOLOGIN');
-        await client.query('GRANT SELECT, INSERT, UPDATE, DELETE ON listings TO authenticated, anon');
-        const migration = readFileSync(new URL('../../../../supabase/migrations/20261202000006_public_location_privacy.sql', import.meta.url), 'utf8');
+        await client.query(
+          'GRANT SELECT, INSERT, UPDATE, DELETE ON listings TO authenticated, anon',
+        );
+        const migration = readFileSync(
+          new URL(
+            '../../../../supabase/migrations/20261202000006_public_location_privacy.sql',
+            import.meta.url,
+          ),
+          'utf8',
+        );
         await client.query(migration);
         const privileges = await client.query(`SELECT
           has_column_privilege('authenticated', 'public.listings', 'location', 'SELECT') AS private_location,
           has_column_privilege('authenticated', 'public.listings', 'public_location', 'SELECT') AS public_location,
           has_table_privilege('authenticated', 'public.listings', 'INSERT') AS direct_insert`);
-        expect(privileges.rows[0]).toEqual({ private_location: false, public_location: true, direct_insert: false });
-      } finally { await client.query('ROLLBACK'); client.release(); }
+        expect(privileges.rows[0]).toEqual({
+          private_location: false,
+          public_location: true,
+          direct_insert: false,
+        });
+      } finally {
+        await client.query('ROLLBACK');
+        client.release();
+      }
     });
 
     it('keeps listing context private to conversation participants', async () => {
-      const listing = await createListing({ sellerId, title: 'Message context', price: 5, category: 'Books', condition: 'Good', tradeMode: 'Sell', description: '', location: 'Manchester', images: [] });
-      const result = await createMessage({ senderId: buyerId, receiverId: sellerId, text: 'Is it available?', listingId: listing.id });
+      const listing = await createListing({
+        sellerId,
+        title: 'Message context',
+        price: 5,
+        category: 'Books',
+        condition: 'Good',
+        tradeMode: 'Sell',
+        description: '',
+        location: 'Manchester',
+        images: [],
+      });
+      const result = await createMessage({
+        senderId: buyerId,
+        receiverId: sellerId,
+        text: 'Is it available?',
+        listingId: listing.id,
+      });
       expect(result).toBeTruthy();
-      const conversation = await getConversation(result!.conversationId, sellerId);
-      expect(conversation?.messages.some((message) => message.listingId === listing.id && message.listingTitle === 'Message context')).toBe(true);
-      expect(await getConversation(result!.conversationId, 'unrelated-user')).toBeNull();
-      expect(await createMessage({ senderId: buyerId, receiverId: sellerId, text: 'Hello', listingId: 'not-a-listing' })).toBeNull();
+      const conversation = await getConversation(
+        result!.conversationId,
+        sellerId,
+      );
+      expect(
+        conversation?.messages.some(
+          (message) =>
+            message.listingId === listing.id &&
+            message.listingTitle === 'Message context',
+        ),
+      ).toBe(true);
+      expect(
+        await getConversation(result!.conversationId, 'unrelated-user'),
+      ).toBeNull();
+      expect(
+        await createMessage({
+          senderId: buyerId,
+          receiverId: sellerId,
+          text: 'Hello',
+          listingId: 'not-a-listing',
+        }),
+      ).toBeNull();
     });
 
     it('records unique daily views and only allows admins to feature listings', async () => {
       const adminId = `admin-${randomUUID()}`;
-      await pool!.query(`INSERT INTO users (id, name) VALUES ($1, 'Admin')`, [adminId]);
-      await pool!.query(`INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin')`, [adminId]);
-      const listing = await createListing({ sellerId, title: 'Featured book', price: 5, category: 'Books', condition: 'Good', tradeMode: 'Sell', description: '', location: 'Manchester', images: [] });
+      await pool!.query(`INSERT INTO users (id, name) VALUES ($1, 'Admin')`, [
+        adminId,
+      ]);
+      await pool!.query(
+        `INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin')`,
+        [adminId],
+      );
+      const listing = await createListing({
+        sellerId,
+        title: 'Featured book',
+        price: 5,
+        category: 'Books',
+        condition: 'Good',
+        tradeMode: 'Sell',
+        description: '',
+        location: 'Manchester',
+        images: [],
+      });
       await recordListingView(listing.id, buyerId);
       await recordListingView(listing.id, buyerId);
-      expect((await pool!.query('SELECT COUNT(*)::int AS total FROM listing_views WHERE listing_id = $1 AND viewer_id = $2', [listing.id, buyerId])).rows[0].total).toBe(1);
+      expect(
+        (
+          await pool!.query(
+            'SELECT COUNT(*)::int AS total FROM listing_views WHERE listing_id = $1 AND viewer_id = $2',
+            [listing.id, buyerId],
+          )
+        ).rows[0].total,
+      ).toBe(1);
       expect(await setListingFeatured(buyerId, listing.id, true)).toBe(false);
       expect(await setListingFeatured(adminId, listing.id, true)).toBe(true);
       const signals = await getDiscoverySignals(buyerId);
@@ -323,15 +416,40 @@ describe.skipIf(!enabled)(
     it('only lets administrators manage categories and enforces inactive categories', async () => {
       const adminId = `admin-${randomUUID()}`;
       const name = `Crafts ${randomUUID()}`;
-      await pool!.query(`INSERT INTO users (id, name) VALUES ($1, 'Admin')`, [adminId]);
-      await pool!.query(`INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin')`, [adminId]);
+      await pool!.query(`INSERT INTO users (id, name) VALUES ($1, 'Admin')`, [
+        adminId,
+      ]);
+      await pool!.query(
+        `INSERT INTO user_roles (user_id, role) VALUES ($1, 'admin')`,
+        [adminId],
+      );
       expect(await manageCategory(buyerId, { name })).toBe(false);
       expect(await manageCategory(adminId, { name })).toBe(true);
       expect(await getActiveCategories()).toContain(name);
-      const category = await pool!.query('SELECT id FROM categories WHERE name = $1', [name]);
-      expect(await manageCategory(adminId, { id: category.rows[0].id, active: false })).toBe(true);
+      const category = await pool!.query(
+        'SELECT id FROM categories WHERE name = $1',
+        [name],
+      );
+      expect(
+        await manageCategory(adminId, {
+          id: category.rows[0].id,
+          active: false,
+        }),
+      ).toBe(true);
       expect(await getActiveCategories()).not.toContain(name);
-      await expect(createListing({ sellerId: buyerId, title: 'Inactive category item', price: 5, category: name, condition: 'Good', tradeMode: 'Sell', description: '', location: 'Manchester', images: [] })).rejects.toThrow('Listing category is unavailable');
+      await expect(
+        createListing({
+          sellerId: buyerId,
+          title: 'Inactive category item',
+          price: 5,
+          category: name,
+          condition: 'Good',
+          tradeMode: 'Sell',
+          description: '',
+          location: 'Manchester',
+          images: [],
+        }),
+      ).rejects.toThrow('Listing category is unavailable');
     });
 
     it('requires a database role for administration and records moderation actions', async () => {
@@ -383,10 +501,27 @@ describe.skipIf(!enabled)(
         await removeListingByModerator(moderatorId, listing.id, true),
       ).toBe(true);
       expect(await getListing(listing.id)).toBeNull();
-      const reportId = await createListingReport({ listingId: listing.id, reporterId: sellerId, reason: 'Other', details: 'Test' });
+      const reportId = await createListingReport({
+        listingId: listing.id,
+        reporterId: sellerId,
+        reason: 'Other',
+        details: 'Test',
+      });
       expect(reportId).toBeTruthy();
-      expect(await updateListingReportStatus({ reportId: reportId!, moderatorId: buyerId, status: 'Resolved' })).toBe(false);
-      expect(await updateListingReportStatus({ reportId: reportId!, moderatorId, status: 'Resolved' })).toBe(true);
+      expect(
+        await updateListingReportStatus({
+          reportId: reportId!,
+          moderatorId: buyerId,
+          status: 'Resolved',
+        }),
+      ).toBe(false);
+      expect(
+        await updateListingReportStatus({
+          reportId: reportId!,
+          moderatorId,
+          status: 'Resolved',
+        }),
+      ).toBe(true);
       const actions = await pool!.query(
         `SELECT action FROM audit_logs WHERE actor_id = $1`,
         [moderatorId],

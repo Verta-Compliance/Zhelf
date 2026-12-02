@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../src/lib/supabase/server';
-import { createUserReport, ensureUserProfile } from '../../../src/server/database';
+import {
+  createUserReport,
+  ensureUserProfile,
+} from '../../../src/server/database';
 
 export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
@@ -25,7 +28,10 @@ export async function POST(request: Request) {
     await ensureUserProfile({
       id: user.id,
       email: user.email,
-      name: typeof user.user_metadata.full_name === 'string' ? user.user_metadata.full_name : null,
+      name:
+        typeof user.user_metadata.full_name === 'string'
+          ? user.user_metadata.full_name
+          : null,
     });
   }
   if (

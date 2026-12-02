@@ -69,13 +69,23 @@ export async function updateUserReport(form: FormData) {
 
 export async function updateCategory(form: FormData) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
   if (error || !user) throw new Error('Authentication required.');
   const id = String(form.get('id') ?? '');
   const active = form.get('active');
   const name = String(form.get('name') ?? '');
-  if (id && active !== 'true' && active !== 'false') throw new Error('Invalid category action.');
-  if (!(await manageCategory(user.id, id ? { id, active: active === 'true' } : { name }))) throw new Error('Category could not be updated.');
+  if (id && active !== 'true' && active !== 'false')
+    throw new Error('Invalid category action.');
+  if (
+    !(await manageCategory(
+      user.id,
+      id ? { id, active: active === 'true' } : { name },
+    ))
+  )
+    throw new Error('Category could not be updated.');
   revalidatePath('/admin');
   revalidatePath('/');
   revalidatePath('/sell');
@@ -83,11 +93,19 @@ export async function updateCategory(form: FormData) {
 
 export async function updateFeaturedListing(form: FormData) {
   const supabase = await createSupabaseServerClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
   if (error || !user) throw new Error('Authentication required.');
   const id = String(form.get('id') ?? '');
   const featured = form.get('featured');
-  if (!id || (featured !== 'true' && featured !== 'false') || !(await setListingFeatured(user.id, id, featured === 'true'))) throw new Error('Featured listing could not be updated.');
+  if (
+    !id ||
+    (featured !== 'true' && featured !== 'false') ||
+    !(await setListingFeatured(user.id, id, featured === 'true'))
+  )
+    throw new Error('Featured listing could not be updated.');
   revalidatePath('/admin');
   revalidatePath('/');
 }

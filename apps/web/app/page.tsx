@@ -32,10 +32,19 @@ export default async function HomePage({
     filters.category && categories.includes(filters.category)
       ? filters.category
       : 'All categories';
-  const initialType = ['Sell', 'Swap', 'Give'].includes(filters.type ?? '') ? filters.type! : 'All types';
+  const initialType = ['Sell', 'Swap', 'Give'].includes(filters.type ?? '')
+    ? filters.type!
+    : 'All types';
   const byId = new Map(listings.map((listing) => [listing.id, listing]));
-  const selectIds = (ids: string[]) => ids.flatMap((id) => byId.has(id) ? [byId.get(id)!] : []);
-  const recommendations = signals.interests.length ? listings.filter((listing) => signals.interests.includes(listing.category) && listing.seller.id !== session?.user.id) : listings;
+  const selectIds = (ids: string[]) =>
+    ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+  const recommendations = signals.interests.length
+    ? listings.filter(
+        (listing) =>
+          signals.interests.includes(listing.category) &&
+          listing.seller.id !== session?.user.id,
+      )
+    : listings;
   const browsing = Boolean(filters.q || filters.category || filters.type);
 
   return (
@@ -65,16 +74,60 @@ export default async function HomePage({
           initialCategory={initialCategory}
           initialType={initialType}
         >
-        {!browsing ? <div className='mt-7'>
-          <DiscoveryRail title='Featured listings' listings={selectIds(signals.featured)} href='/#listings' />
-          <DiscoveryRail title='Recently added' listings={listings} href='/#listings' />
-          <DiscoveryRail title='Recommended for you' listings={recommendations} href='/#listings' />
-          <DiscoveryRail title='Free items' listings={listings.filter((listing) => listing.tradeMode === 'Give')} href='/?type=Give#listings' />
-          <DiscoveryRail title='Available to swap' listings={listings.filter((listing) => listing.tradeMode === 'Swap' || listing.tradeMode === 'Sell or swap')} href='/?type=Swap#listings' />
-          <DiscoveryRail title='Books' listings={listings.filter((listing) => listing.category === 'Books')} href='/?category=Books#listings' />
-          <DiscoveryRail title='Clothing' listings={listings.filter((listing) => listing.category === 'Clothing')} href='/?category=Clothing#listings' />
-          <DiscoveryRail title='Popular listings' listings={selectIds(signals.popular)} href='/#listings' />
-        </div> : null}
+          {!browsing ? (
+            <div className='mt-7'>
+              <DiscoveryRail
+                title='Featured listings'
+                listings={selectIds(signals.featured)}
+                href='/#listings'
+              />
+              <DiscoveryRail
+                title='Recently added'
+                listings={listings}
+                href='/#listings'
+              />
+              <DiscoveryRail
+                title='Recommended for you'
+                listings={recommendations}
+                href='/#listings'
+              />
+              <DiscoveryRail
+                title='Free items'
+                listings={listings.filter(
+                  (listing) => listing.tradeMode === 'Give',
+                )}
+                href='/?type=Give#listings'
+              />
+              <DiscoveryRail
+                title='Available to swap'
+                listings={listings.filter(
+                  (listing) =>
+                    listing.tradeMode === 'Swap' ||
+                    listing.tradeMode === 'Sell or swap',
+                )}
+                href='/?type=Swap#listings'
+              />
+              <DiscoveryRail
+                title='Books'
+                listings={listings.filter(
+                  (listing) => listing.category === 'Books',
+                )}
+                href='/?category=Books#listings'
+              />
+              <DiscoveryRail
+                title='Clothing'
+                listings={listings.filter(
+                  (listing) => listing.category === 'Clothing',
+                )}
+                href='/?category=Clothing#listings'
+              />
+              <DiscoveryRail
+                title='Popular listings'
+                listings={selectIds(signals.popular)}
+                href='/#listings'
+              />
+            </div>
+          ) : null}
         </ListingBrowser>
       </section>
     </main>

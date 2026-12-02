@@ -130,33 +130,112 @@ export default async function AdministrationPage() {
                 </p>
               </div>
               <div className='flex gap-2'>
-              {overview.canManageCategories && overview.featuredAvailable && !item.removed_at ? <form action={updateFeaturedListing}><input type='hidden' name='id' value={item.id} /><input type='hidden' name='featured' value={item.featured ? 'false' : 'true'} /><button className={button}>{item.featured ? 'Unfeature' : 'Feature'}</button></form> : null}
-              <form action={updateListingRemoval}>
-                <input
-                  type='hidden'
-                  name='id'
-                  value={item.id}
-                />
-                <input
-                  type='hidden'
-                  name='removed'
-                  value={item.removed_at ? 'false' : 'true'}
-                />
-                <button className={button}>
-                  {item.removed_at ? 'Restore' : 'Remove'}
-                </button>
-              </form>
+                {overview.canManageCategories &&
+                overview.featuredAvailable &&
+                !item.removed_at ? (
+                  <form action={updateFeaturedListing}>
+                    <input
+                      type='hidden'
+                      name='id'
+                      value={item.id}
+                    />
+                    <input
+                      type='hidden'
+                      name='featured'
+                      value={item.featured ? 'false' : 'true'}
+                    />
+                    <button className={button}>
+                      {item.featured ? 'Unfeature' : 'Feature'}
+                    </button>
+                  </form>
+                ) : null}
+                <form action={updateListingRemoval}>
+                  <input
+                    type='hidden'
+                    name='id'
+                    value={item.id}
+                  />
+                  <input
+                    type='hidden'
+                    name='removed'
+                    value={item.removed_at ? 'false' : 'true'}
+                  />
+                  <button className={button}>
+                    {item.removed_at ? 'Restore' : 'Remove'}
+                  </button>
+                </form>
               </div>
             </div>
           ))}
         </div>
       </section>
-      <section id='categories' className='border-b border-slate-200 py-7'>
+      <section
+        id='categories'
+        className='border-b border-slate-200 py-7'
+      >
         <h2 className='text-xl font-semibold'>Categories</h2>
-        {overview.categories === null ? <p className='mt-3 text-sm text-slate-500'>The category catalog requires the database migration.</p> : <>
-          {overview.canManageCategories ? <form action={updateCategory} className='mt-4 flex flex-wrap gap-2'><label className='sr-only' htmlFor='category-name'>New category</label><input id='category-name' name='name' required maxLength={80} placeholder='New category' className='min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm' /><button className={button}>Add category</button></form> : null}
-          <div className='mt-3 divide-y divide-slate-100'>{overview.categories.map((category) => <div key={category.id} className='flex items-center justify-between gap-3 py-3 text-sm'><span>{category.name} <span className='text-slate-500'>· {category.active ? 'Active' : 'Inactive'}</span></span>{overview.canManageCategories ? <form action={updateCategory}><input type='hidden' name='id' value={category.id} /><input type='hidden' name='active' value={category.active ? 'false' : 'true'} /><button className={button}>{category.active ? 'Deactivate' : 'Activate'}</button></form> : null}</div>)}</div>
-        </>}
+        {overview.categories === null ? (
+          <p className='mt-3 text-sm text-slate-500'>
+            The category catalog requires the database migration.
+          </p>
+        ) : (
+          <>
+            {overview.canManageCategories ? (
+              <form
+                action={updateCategory}
+                className='mt-4 flex flex-wrap gap-2'
+              >
+                <label
+                  className='sr-only'
+                  htmlFor='category-name'
+                >
+                  New category
+                </label>
+                <input
+                  id='category-name'
+                  name='name'
+                  required
+                  maxLength={80}
+                  placeholder='New category'
+                  className='min-w-0 rounded-md border border-slate-300 px-3 py-2 text-sm'
+                />
+                <button className={button}>Add category</button>
+              </form>
+            ) : null}
+            <div className='mt-3 divide-y divide-slate-100'>
+              {overview.categories.map((category) => (
+                <div
+                  key={category.id}
+                  className='flex items-center justify-between gap-3 py-3 text-sm'
+                >
+                  <span>
+                    {category.name}{' '}
+                    <span className='text-slate-500'>
+                      · {category.active ? 'Active' : 'Inactive'}
+                    </span>
+                  </span>
+                  {overview.canManageCategories ? (
+                    <form action={updateCategory}>
+                      <input
+                        type='hidden'
+                        name='id'
+                        value={category.id}
+                      />
+                      <input
+                        type='hidden'
+                        name='active'
+                        value={category.active ? 'false' : 'true'}
+                      />
+                      <button className={button}>
+                        {category.active ? 'Deactivate' : 'Activate'}
+                      </button>
+                    </form>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </section>
       <section
         id='reports'

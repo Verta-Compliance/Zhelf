@@ -66,7 +66,8 @@ export async function POST(request: Request) {
   const receiverId =
     typeof body.receiverId === 'string' ? body.receiverId.trim() : '';
   const text = typeof body.text === 'string' ? body.text.trim() : '';
-  const listingId = typeof body.listingId === 'string' ? body.listingId.trim() : undefined;
+  const listingId =
+    typeof body.listingId === 'string' ? body.listingId.trim() : undefined;
 
   if (!receiverId || receiverId === user.id || !text || text.length > 2000) {
     return NextResponse.json(

@@ -38,7 +38,11 @@ export default async function PublicProfilePage({
               year: 'numeric',
             })}
           </p>
-          {activity.country_code ? <p className='mt-1 text-sm text-slate-500'>{String(activity.country_code).trim()}</p> : null}
+          {activity.country_code ? (
+            <p className='mt-1 text-sm text-slate-500'>
+              {String(activity.country_code).trim()}
+            </p>
+          ) : null}
           {user.bio ? (
             <p className='mt-3 max-w-2xl whitespace-pre-line text-sm text-slate-700'>
               {user.bio}

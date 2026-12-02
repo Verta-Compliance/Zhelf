@@ -60,7 +60,14 @@ export default function ConversationView({
             key={message.id}
             className={`conversation-message ${message.senderId === currentUserId ? 'own' : 'other'}`}
           >
-            {message.listingId && message.listingTitle ? <Link href={`/listings/${message.listingId}`} className='text-sm font-semibold underline'>{message.listingTitle}</Link> : null}
+            {message.listingId && message.listingTitle ? (
+              <Link
+                href={`/listings/${message.listingId}`}
+                className='text-sm font-semibold underline'
+              >
+                {message.listingTitle}
+              </Link>
+            ) : null}
             <p>{message.text}</p>
             <time dateTime={message.createdAt}>
               {`${message.createdAt.slice(0, 16).replace('T', ' ')} UTC`}

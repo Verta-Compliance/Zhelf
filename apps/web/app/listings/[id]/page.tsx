@@ -63,7 +63,11 @@ export default async function ListingDetailPage({
 
   return (
     <main className='mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8'>
-      {user && user.id !== listing.seller.id && listing.status === 'Available' ? <ViewTracker listingId={listing.id} /> : null}
+      {user &&
+      user.id !== listing.seller.id &&
+      listing.status === 'Available' ? (
+        <ViewTracker listingId={listing.id} />
+      ) : null}
       <Link
         href='/#listings'
         className='mb-6 inline-flex min-h-10 items-center gap-2 text-sm font-medium text-slate-600 transition-colors hover:text-[#58741f]'
@@ -223,8 +227,7 @@ export default async function ListingDetailPage({
               user
                 ? (await getUserListings(user.id)).filter(
                     (item) =>
-                      item.id !== listing.id &&
-                      item.status === 'Available',
+                      item.id !== listing.id && item.status === 'Available',
                   )
                 : []
             }

@@ -91,7 +91,10 @@ function sellerFromRow(
   };
 }
 
-function mapListing(row: Record<string, unknown>, revealLocation = false): Listing {
+function mapListing(
+  row: Record<string, unknown>,
+  revealLocation = false,
+): Listing {
   const sellerValue = row.seller as Record<string, unknown> | undefined;
   const seller = sellerFromRow(
     (sellerValue ?? {}) as Partial<User> & {
@@ -113,15 +116,18 @@ function mapListing(row: Record<string, unknown>, revealLocation = false): Listi
       : [],
     status: String(row.status ?? 'Available') as ListingStatus,
     description: String(row.description ?? ''),
-    location: revealLocation ? String(row.location ?? '') : String(row.public_location || 'Approximate location'),
+    location: revealLocation
+      ? String(row.location ?? '')
+      : String(row.public_location || 'Approximate location'),
     latitude:
       row.latitude === null || row.latitude === undefined
         ? null
-        : normalizeCoordinates(row.latitude, row.longitude)?.latitude ?? null,
+        : (normalizeCoordinates(row.latitude, row.longitude)?.latitude ?? null),
     longitude:
       row.longitude === null || row.longitude === undefined
         ? null
-        : normalizeCoordinates(row.latitude, row.longitude)?.longitude ?? null,
+        : (normalizeCoordinates(row.latitude, row.longitude)?.longitude ??
+          null),
     images: normalizeImages(row.images),
     seller,
     createdAt: row.created_at
@@ -184,7 +190,10 @@ export async function getListings(): Promise<Listing[]> {
   return rows.map((row) => mapListing(row));
 }
 
-export async function getListing(id: string, viewerId?: string): Promise<Listing | null> {
+export async function getListing(
+  id: string,
+  viewerId?: string,
+): Promise<Listing | null> {
   const { rows } = await pool.query(
     `
       SELECT
@@ -227,7 +236,9 @@ export async function getListing(id: string, viewerId?: string): Promise<Listing
     [id],
   );
 
-  return rows[0] ? mapListing(rows[0], viewerId != null && rows[0].seller?.id === viewerId) : null;
+  return rows[0]
+    ? mapListing(rows[0], viewerId != null && rows[0].seller?.id === viewerId)
+    : null;
 }
 
 export async function getListingsByIds(ids: string[]): Promise<Listing[]> {
@@ -296,7 +307,10 @@ export async function getTransactionListingIds(
   return rows.map((row) => String(row.id));
 }
 
-export async function getUser(id: string, revealLocation = false): Promise<User | null> {
+export async function getUser(
+  id: string,
+  revealLocation = false,
+): Promise<User | null> {
   const { rows } = await pool.query(
     `
       SELECT
@@ -427,21 +441,39 @@ export async function getSavedListingIds(userId: string): Promise<string[]> {
   return rows.map((row) => String(row.listing_id));
 }
 
-export async function recordListingView(listingId: string, userId: string): Promise<void> {
-  await pool.query(`INSERT INTO listing_views (listing_id, viewer_id)
+export async function recordListingView(
+  listingId: string,
+  userId: string,
+): Promise<void> {
+  await pool.query(
+    `INSERT INTO listing_views (listing_id, viewer_id)
     SELECT l.id, $2 FROM listings l WHERE l.id = $1 AND l.status = 'Available'
       AND l.removed_at IS NULL AND l.seller_id <> $2
       AND NOT EXISTS (SELECT 1 FROM listing_views v WHERE v.listing_id = l.id AND v.viewer_id = $2 AND v.created_at > now() - interval '1 day')`,
-    [listingId, userId]);
+    [listingId, userId],
+  );
 }
 
 export async function getDiscoverySignals(userId?: string) {
   const [featured, popular, interests] = await Promise.all([
-    pool.query(`SELECT id FROM listings WHERE to_jsonb(listings)->>'featured' = 'true' AND status = 'Available' AND removed_at IS NULL ORDER BY created_at DESC LIMIT 12`),
-    pool.query(`SELECT listing_id, COUNT(DISTINCT viewer_id)::int AS views FROM listing_views WHERE created_at > now() - interval '30 days' GROUP BY listing_id ORDER BY views DESC LIMIT 30`),
-    userId ? pool.query(`SELECT l.category, COUNT(*)::int AS views FROM listing_views v JOIN listings l ON l.id = v.listing_id WHERE v.viewer_id = $1 GROUP BY l.category ORDER BY views DESC LIMIT 5`, [userId]) : Promise.resolve({ rows: [] }),
+    pool.query(
+      `SELECT id FROM listings WHERE to_jsonb(listings)->>'featured' = 'true' AND status = 'Available' AND removed_at IS NULL ORDER BY created_at DESC LIMIT 12`,
+    ),
+    pool.query(
+      `SELECT listing_id, COUNT(DISTINCT viewer_id)::int AS views FROM listing_views WHERE created_at > now() - interval '30 days' GROUP BY listing_id ORDER BY views DESC LIMIT 30`,
+    ),
+    userId
+      ? pool.query(
+          `SELECT l.category, COUNT(*)::int AS views FROM listing_views v JOIN listings l ON l.id = v.listing_id WHERE v.viewer_id = $1 GROUP BY l.category ORDER BY views DESC LIMIT 5`,
+          [userId],
+        )
+      : Promise.resolve({ rows: [] }),
   ]);
-  return { featured: featured.rows.map((row) => String(row.id)), popular: popular.rows.map((row) => String(row.listing_id)), interests: interests.rows.map((row) => String(row.category)) };
+  return {
+    featured: featured.rows.map((row) => String(row.id)),
+    popular: popular.rows.map((row) => String(row.listing_id)),
+    interests: interests.rows.map((row) => String(row.category)),
+  };
 }
 
 export async function getSavedListings(userId: string): Promise<Listing[]> {
@@ -544,7 +576,13 @@ export async function createListing(input: {
   const listingId = randomUUID();
   const hasSubcategory = await listingSubcategoryAvailable();
   const hasPublicLocation = await listingPublicLocationAvailable();
-  const publicLocation = hasPublicLocation ? await verifiedPublicLocation(input.location, input.latitude, input.longitude) : '';
+  const publicLocation = hasPublicLocation
+    ? await verifiedPublicLocation(
+        input.location,
+        input.latitude,
+        input.longitude,
+      )
+    : '';
   if (!hasSubcategory && input.subcategory)
     throw new Error(
       'Subcategories are unavailable until the database migration is applied.',
@@ -618,7 +656,13 @@ export async function updateListing(
 ): Promise<boolean> {
   const hasSubcategory = await listingSubcategoryAvailable();
   const hasPublicLocation = await listingPublicLocationAvailable();
-  const publicLocation = hasPublicLocation ? await verifiedPublicLocation(input.location, input.latitude, input.longitude) : '';
+  const publicLocation = hasPublicLocation
+    ? await verifiedPublicLocation(
+        input.location,
+        input.latitude,
+        input.longitude,
+      )
+    : '';
   if (!hasSubcategory && input.subcategory)
     throw new Error(
       'Subcategories are unavailable until the database migration is applied.',
@@ -662,18 +706,33 @@ async function listingSubcategoryAvailable(): Promise<boolean> {
 }
 
 async function listingPublicLocationAvailable(): Promise<boolean> {
-  const { rows } = await pool.query(`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'listings' AND column_name = 'public_location') AS available`);
+  const { rows } = await pool.query(
+    `SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'listings' AND column_name = 'public_location') AS available`,
+  );
   return Boolean(rows[0]?.available);
 }
 
-async function verifiedPublicLocation(location: string, latitude: number | null | undefined, longitude: number | null | undefined): Promise<string> {
+async function verifiedPublicLocation(
+  location: string,
+  latitude: number | null | undefined,
+  longitude: number | null | undefined,
+): Promise<string> {
   const point = normalizeCoordinates(latitude, longitude);
   if (!point || !location.trim()) return '';
   try {
-    const places = await searchPlaces(location.trim(), AbortSignal.timeout(2500));
-    const match = places.find((place) => place.name.toLocaleLowerCase() === location.trim().toLocaleLowerCase() && distanceKm(point, place) < 0.1);
+    const places = await searchPlaces(
+      location.trim(),
+      AbortSignal.timeout(2500),
+    );
+    const match = places.find(
+      (place) =>
+        place.name.toLocaleLowerCase() ===
+          location.trim().toLocaleLowerCase() && distanceKm(point, place) < 0.1,
+    );
     return match?.name ?? '';
-  } catch { return ''; }
+  } catch {
+    return '';
+  }
 }
 
 export async function updateListingStatus(
@@ -780,10 +839,19 @@ export async function createMessage(payload: {
         `SELECT id FROM listings WHERE id = $1 AND seller_id = $2 AND status = 'Available' AND removed_at IS NULL`,
         [payload.listingId, payload.receiverId],
       );
-      if (!listing.rowCount) { await client.query('ROLLBACK'); return null; }
+      if (!listing.rowCount) {
+        await client.query('ROLLBACK');
+        return null;
+      }
     }
-    const contextColumn = payload.listingId ? await client.query(`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'messages' AND column_name = 'listing_id') AS available`) : null;
-    const hasContext = Boolean(payload.listingId && contextColumn?.rows[0]?.available);
+    const contextColumn = payload.listingId
+      ? await client.query(
+          `SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'messages' AND column_name = 'listing_id') AS available`,
+        )
+      : null;
+    const hasContext = Boolean(
+      payload.listingId && contextColumn?.rows[0]?.available,
+    );
 
     const conversation = await client.query(
       `INSERT INTO conversations (id, participant_one_id, participant_two_id)
@@ -1652,12 +1720,12 @@ export async function updateListingReportStatus(input: {
   try {
     await client.query('BEGIN');
     const result = await client.query(
-    `UPDATE listing_reports
+      `UPDATE listing_reports
      SET status = $3, reviewed_by = $2, reviewed_at = now()
      WHERE id = $1 AND status = 'Open'
      RETURNING id`,
-    [input.reportId, input.moderatorId, input.status],
-  );
+      [input.reportId, input.moderatorId, input.status],
+    );
 
     if (!result.rowCount) {
       await client.query('ROLLBACK');
@@ -1666,7 +1734,12 @@ export async function updateListingReportStatus(input: {
     await client.query(
       `INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id)
        VALUES ($1, $2, $3, 'listing_report', $4)`,
-      [randomUUID(), input.moderatorId, `listing_report.${input.status.toLowerCase()}`, input.reportId],
+      [
+        randomUUID(),
+        input.moderatorId,
+        `listing_report.${input.status.toLowerCase()}`,
+        input.reportId,
+      ],
     );
     await client.query('COMMIT');
     return true;
@@ -1817,9 +1890,7 @@ export async function updateUserProfile(input: {
   return Boolean(result.rowCount);
 }
 
-export async function getUserAccountSettings(
-  userId: string,
-): Promise<{
+export async function getUserAccountSettings(userId: string): Promise<{
   avatar: string;
   countryCode: string;
   preferredCurrency: string;
@@ -2193,12 +2264,12 @@ export async function suspendUser(
   try {
     await client.query('BEGIN');
     const result = await client.query(
-    `UPDATE users SET suspended_at = CASE WHEN $2 THEN now() ELSE NULL END
+      `UPDATE users SET suspended_at = CASE WHEN $2 THEN now() ELSE NULL END
      WHERE id = $1 AND id <> $3 AND deleted_at IS NULL
        AND NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id = $1 AND role IN ('admin', 'moderator'))
      RETURNING id`,
-    [userId, suspended, actorId],
-  );
+      [userId, suspended, actorId],
+    );
     if (!result.rowCount) {
       await client.query('ROLLBACK');
       return false;
@@ -2233,11 +2304,11 @@ export async function removeListingByModerator(
   try {
     await client.query('BEGIN');
     const result = await client.query(
-    `UPDATE listings SET removed_at = CASE WHEN $2 THEN now() ELSE NULL END
+      `UPDATE listings SET removed_at = CASE WHEN $2 THEN now() ELSE NULL END
      WHERE id = $1
      RETURNING id`,
-    [listingId, remove],
-  );
+      [listingId, remove],
+    );
     if (!result.rowCount) {
       await client.query('ROLLBACK');
       return false;
@@ -2262,20 +2333,47 @@ export async function removeListingByModerator(
   }
 }
 
-export async function setListingFeatured(actorId: string, listingId: string, featured: boolean): Promise<boolean> {
+export async function setListingFeatured(
+  actorId: string,
+  listingId: string,
+  featured: boolean,
+): Promise<boolean> {
   if (!(await isDatabaseAdmin(actorId))) return false;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const available = await client.query(`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'listings' AND column_name = 'featured') AS available`);
-    if (!available.rows[0]?.available) { await client.query('ROLLBACK'); return false; }
-    const listing = await client.query(`UPDATE listings SET featured = $2 WHERE id = $1 AND removed_at IS NULL RETURNING id`, [listingId, featured]);
-    if (!listing.rowCount) { await client.query('ROLLBACK'); return false; }
-    await client.query(`INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id) VALUES ($1, $2, $3, 'listing', $4)`, [randomUUID(), actorId, featured ? 'listing.featured' : 'listing.unfeatured', listingId]);
+    const available = await client.query(
+      `SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'listings' AND column_name = 'featured') AS available`,
+    );
+    if (!available.rows[0]?.available) {
+      await client.query('ROLLBACK');
+      return false;
+    }
+    const listing = await client.query(
+      `UPDATE listings SET featured = $2 WHERE id = $1 AND removed_at IS NULL RETURNING id`,
+      [listingId, featured],
+    );
+    if (!listing.rowCount) {
+      await client.query('ROLLBACK');
+      return false;
+    }
+    await client.query(
+      `INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id) VALUES ($1, $2, $3, 'listing', $4)`,
+      [
+        randomUUID(),
+        actorId,
+        featured ? 'listing.featured' : 'listing.unfeatured',
+        listingId,
+      ],
+    );
     await client.query('COMMIT');
     return true;
-  } catch (error) { await client.query('ROLLBACK'); throw error; }
-  finally { client.release(); }
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function getAdministrationOverview(userId: string) {
@@ -2284,7 +2382,9 @@ export async function getAdministrationOverview(userId: string) {
     `SELECT to_regclass('public.user_reports') AS name`,
   );
   const canManageCategories = await isDatabaseAdmin(userId);
-  const featuredColumn = await pool.query(`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'listings' AND column_name = 'featured') AS available`);
+  const featuredColumn = await pool.query(
+    `SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'listings' AND column_name = 'featured') AS available`,
+  );
   const categories = (await categoryCatalogAvailable())
     ? await pool.query(
         `SELECT id, name, active FROM categories WHERE parent_id IS NULL ORDER BY sort_order, name`,
@@ -2361,7 +2461,10 @@ export async function getPaymentCheckoutTransaction(
   };
 }
 
-export async function reservePaymentCheckout(transactionId: string, userId: string): Promise<PaymentCheckoutTransaction | null> {
+export async function reservePaymentCheckout(
+  transactionId: string,
+  userId: string,
+): Promise<PaymentCheckoutTransaction | null> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -2378,22 +2481,44 @@ export async function reservePaymentCheckout(transactionId: string, userId: stri
       await client.query('ROLLBACK');
       return null;
     }
-    const existing = await client.query('SELECT status FROM payments WHERE transaction_id = $1 FOR UPDATE', [transactionId]);
-    if (existing.rowCount && !['Pending', 'RequiresAction'].includes(existing.rows[0].status)) {
+    const existing = await client.query(
+      'SELECT status FROM payments WHERE transaction_id = $1 FOR UPDATE',
+      [transactionId],
+    );
+    if (
+      existing.rowCount &&
+      !['Pending', 'RequiresAction'].includes(existing.rows[0].status)
+    ) {
       await client.query('ROLLBACK');
       return null;
     }
     await client.query(
       `INSERT INTO payments (id, transaction_id, provider, status, amount_minor, currency, idempotency_key)
        VALUES ($1, $2, 'stripe', 'Pending', $3, $4, $5) ON CONFLICT (transaction_id) DO NOTHING`,
-      [randomUUID(), transactionId, row.amount_minor, row.currency || 'USD', `stripe-checkout-${transactionId}`],
+      [
+        randomUUID(),
+        transactionId,
+        row.amount_minor,
+        row.currency || 'USD',
+        `stripe-checkout-${transactionId}`,
+      ],
     );
     await client.query('COMMIT');
-    return { id: String(row.id), buyerId: String(row.buyer_id), sellerId: String(row.seller_id), listingTitle: String(row.listing_title), amountMinor: toNumber(row.amount_minor), currency: String(row.currency || 'USD').toUpperCase(), status: row.status };
+    return {
+      id: String(row.id),
+      buyerId: String(row.buyer_id),
+      sellerId: String(row.seller_id),
+      listingTitle: String(row.listing_title),
+      amountMinor: toNumber(row.amount_minor),
+      currency: String(row.currency || 'USD').toUpperCase(),
+      status: row.status,
+    };
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
-  } finally { client.release(); }
+  } finally {
+    client.release();
+  }
 }
 
 export async function upsertPaymentRecord(input: {

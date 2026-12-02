@@ -74,25 +74,62 @@ export default function OfferPanel({
           swapListingId: null,
           message: message.trim(),
         });
-        setFeedback('Request sent. The giver can arrange collection or delivery.');
+        setFeedback(
+          'Request sent. The giver can arrange collection or delivery.',
+        );
       } catch (requestError) {
-        setError(requestError instanceof Error ? requestError.message : 'Unable to request this item.');
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : 'Unable to request this item.',
+        );
       } finally {
         setBusy(false);
       }
     }
 
     return (
-      <form className='form-panel offer-panel' onSubmit={requestGive}>
+      <form
+        className='form-panel offer-panel'
+        onSubmit={requestGive}
+      >
         <h2>Request this item</h2>
-        <p className='muted'>This item is free. Leave a short note for the giver.</p>
+        <p className='muted'>
+          This item is free. Leave a short note for the giver.
+        </p>
         <label>
           <span>Message (optional)</span>
-          <textarea value={message} maxLength={2000} onChange={(event) => setMessage(event.target.value)} />
+          <textarea
+            value={message}
+            maxLength={2000}
+            onChange={(event) => setMessage(event.target.value)}
+          />
         </label>
-        {error ? <p role='alert' className='status-banner error'>{error}</p> : null}
-        {feedback ? <p role='status' className='status-banner success'>{feedback}</p> : null}
-        {!feedback ? <Button appearance='primary' type='submit' disabled={busy}>{busy ? 'Sending...' : 'Request item'}</Button> : null}
+        {error ? (
+          <p
+            role='alert'
+            className='status-banner error'
+          >
+            {error}
+          </p>
+        ) : null}
+        {feedback ? (
+          <p
+            role='status'
+            className='status-banner success'
+          >
+            {feedback}
+          </p>
+        ) : null}
+        {!feedback ? (
+          <Button
+            appearance='primary'
+            type='submit'
+            disabled={busy}
+          >
+            {busy ? 'Sending...' : 'Request item'}
+          </Button>
+        ) : null}
       </form>
     );
   }
